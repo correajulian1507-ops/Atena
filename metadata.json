@@ -1,0 +1,6 @@
+{
+  "name": "Ruta SENA · TGO Gestión Empresarial",
+  "description": "Cronograma académico interactivo para programar entregas finales de las competencias del programa TGO en Gestión Empresarial del SENA, con recordatorios, notas claves y multimedia.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

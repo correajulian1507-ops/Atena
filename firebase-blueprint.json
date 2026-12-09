@@ -1,0 +1,292 @@
+{
+  "entities": {
+    "ApprenticeProfile": {
+      "title": "ApprenticeProfile",
+      "description": "Perfil académico público/operativo de cada aprendiz del programa TGO en Gestión Empresarial.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "fichaNumber": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 32
+        },
+        "gaesGroup": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "trimester": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "fichaNumber", "gaesGroup", "trimester", "createdAt", "updatedAt"]
+    },
+    "ApprenticePrivateInfo": {
+      "title": "ApprenticePrivateInfo",
+      "description": "Información PII aislada del aprendiz (correo institucional/personal).",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "maxLength": 180
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["email", "createdAt"]
+    },
+    "AcademicActivity": {
+      "title": "AcademicActivity",
+      "description": "Entrega final programada por un aprendiz y revisable por el único administrador.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "competencyCode": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 20
+        },
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 200
+        },
+        "deliverableType": {
+          "type": "string",
+          "enum": ["Evidencia de Producto", "Evidencia de Desempeño", "Sustentación Final", "Portafolio Digital"]
+        },
+        "platform": {
+          "type": "string",
+          "enum": ["Zajuna", "Territorium", "Ambiente SENA"]
+        },
+        "dueDate": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "maxLength": 10
+        },
+        "dueTime": {
+          "type": "string",
+          "pattern": "^\\d{2}:\\d{2}$",
+          "maxLength": 5
+        },
+        "estimatedHours": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pendiente", "en_curso", "entregada"]
+        },
+        "priority": {
+          "type": "string",
+          "enum": ["alta", "media", "baja"]
+        },
+        "trimester": {
+          "type": "number"
+        },
+        "checklist": {
+          "type": "array"
+        },
+        "notes": {
+          "type": "array"
+        },
+        "reminders": {
+          "type": "array"
+        },
+        "reviewStatus": {
+          "type": "string",
+          "enum": ["sin_revisar", "aprobada", "requiere_ajustes"]
+        },
+        "reviewFeedback": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "reviewedAt": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "ownerName",
+        "competencyCode",
+        "title",
+        "deliverableType",
+        "platform",
+        "dueDate",
+        "dueTime",
+        "estimatedHours",
+        "status",
+        "priority",
+        "trimester",
+        "checklist",
+        "notes",
+        "reminders",
+        "reviewStatus",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MultimediaResource": {
+      "title": "MultimediaResource",
+      "description": "Cápsulas dinámicas, guías visuales, audio-notas y evidencias adjuntas por aprendiz.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "activityId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "competencyCode": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 20
+        },
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 200
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "kind": {
+          "type": "string",
+          "enum": ["video_capsula", "audio_nota", "guia_visual", "archivo_adjunto"]
+        },
+        "durationLabel": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "imageUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "externalUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "localFileName": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "localFileType": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "slides": {
+          "type": "array"
+        },
+        "audioTranscript": {
+          "type": "string",
+          "maxLength": 2500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "competencyCode",
+        "title",
+        "description",
+        "kind",
+        "durationLabel",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Registro del único administrador autorizado.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "role", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/apprentices/{userId}": {
+      "schema": { "$ref": "#/entities/ApprenticeProfile" },
+      "description": "Perfil académico operativo de cada aprendiz"
+    },
+    "/apprentices/{userId}/private/info": {
+      "schema": { "$ref": "#/entities/ApprenticePrivateInfo" },
+      "description": "Datos PII aislados del aprendiz"
+    },
+    "/activities/{activityId}": {
+      "schema": { "$ref": "#/entities/AcademicActivity" },
+      "description": "Actividades y entregas finales de cada aprendiz, revisadas por el administrador único"
+    },
+    "/mediaResources/{resourceId}": {
+      "schema": { "$ref": "#/entities/MultimediaResource" },
+      "description": "Recursos multimedia dinámicos asociados a competencias y entregas"
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Registro del único administrador autorizado"
+    }
+  }
+}

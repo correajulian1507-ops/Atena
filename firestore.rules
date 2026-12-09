@@ -1,0 +1,237 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core primitives
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        request.auth.token.email == 'correajulian1507@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // Entity validators
+    function isValidApprentice(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'fichaNumber', 'gaesGroup', 'trimester', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'fichaNumber', 'gaesGroup', 'trimester', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 100
+        && data.fichaNumber is string && data.fichaNumber.size() >= 2 && data.fichaNumber.size() <= 32
+        && data.gaesGroup is string && data.gaesGroup.size() >= 1 && data.gaesGroup.size() <= 40
+        && data.trimester is int && data.trimester >= 1 && data.trimester <= 6
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPrivateInfo(data) {
+      return data.keys().hasAll(['email', 'createdAt'])
+        && data.keys().hasOnly(['email', 'createdAt'])
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 180
+        && data.createdAt is timestamp;
+    }
+
+    function isValidActivity(data) {
+      return data.keys().hasAll([
+          'ownerId', 'ownerName', 'competencyCode', 'title', 'deliverableType',
+          'platform', 'dueDate', 'dueTime', 'estimatedHours', 'status',
+          'priority', 'trimester', 'checklist', 'notes', 'reminders',
+          'reviewStatus', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'ownerName', 'competencyCode', 'title', 'deliverableType',
+          'platform', 'dueDate', 'dueTime', 'estimatedHours', 'status',
+          'priority', 'trimester', 'checklist', 'notes', 'reminders',
+          'reviewStatus', 'reviewFeedback', 'reviewedAt', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerName is string && data.ownerName.size() >= 1 && data.ownerName.size() <= 100
+        && data.competencyCode is string && data.competencyCode.size() >= 4 && data.competencyCode.size() <= 20
+        && data.title is string && data.title.size() >= 2 && data.title.size() <= 200
+        && data.deliverableType in ['Evidencia de Producto', 'Evidencia de Desempeño', 'Sustentación Final', 'Portafolio Digital']
+        && data.platform in ['Zajuna', 'Territorium', 'Ambiente SENA']
+        && data.dueDate is string && data.dueDate.size() == 10 && data.dueDate.matches('^\\d{4}-\\d{2}-\\d{2}$')
+        && data.dueTime is string && data.dueTime.size() == 5 && data.dueTime.matches('^\\d{2}:\\d{2}$')
+        && (data.estimatedHours is int || data.estimatedHours is float) && data.estimatedHours >= 1 && data.estimatedHours <= 100
+        && data.status in ['pendiente', 'en_curso', 'entregada']
+        && data.priority in ['alta', 'media', 'baja']
+        && data.trimester is int && data.trimester >= 1 && data.trimester <= 6
+        && data.checklist is list && data.checklist.size() <= 20
+        && (data.checklist.size() == 0 || data.checklist[0] is map)
+        && data.notes is list && data.notes.size() <= 20
+        && (data.notes.size() == 0 || data.notes[0] is map)
+        && data.reminders is list && data.reminders.size() <= 15
+        && (data.reminders.size() == 0 || data.reminders[0] is map)
+        && data.reviewStatus in ['sin_revisar', 'aprobada', 'requiere_ajustes']
+        && (!('reviewFeedback' in data) || (data.reviewFeedback is string && data.reviewFeedback.size() <= 1000))
+        && (!('reviewedAt' in data) || (data.reviewedAt is string && data.reviewedAt.size() <= 40))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMediaResource(data) {
+      return data.keys().hasAll(['ownerId', 'competencyCode', 'title', 'description', 'kind', 'durationLabel', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'ownerId', 'activityId', 'competencyCode', 'title', 'description',
+          'kind', 'durationLabel', 'imageUrl', 'externalUrl', 'localFileName',
+          'localFileType', 'slides', 'audioTranscript', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && (!('activityId' in data) || (data.activityId is string && data.activityId.size() <= 128))
+        && data.competencyCode is string && data.competencyCode.size() >= 4 && data.competencyCode.size() <= 20
+        && data.title is string && data.title.size() >= 2 && data.title.size() <= 200
+        && data.description is string && data.description.size() <= 600
+        && data.kind in ['video_capsula', 'audio_nota', 'guia_visual', 'archivo_adjunto']
+        && data.durationLabel is string && data.durationLabel.size() >= 1 && data.durationLabel.size() <= 40
+        && (!('imageUrl' in data) || (data.imageUrl is string && data.imageUrl.size() <= 500))
+        && (!('externalUrl' in data) || (data.externalUrl is string && data.externalUrl.size() <= 500))
+        && (!('localFileName' in data) || (data.localFileName is string && data.localFileName.size() <= 200))
+        && (!('localFileType' in data) || (data.localFileType is string && data.localFileType.size() <= 120))
+        && (!('slides' in data) || (data.slides is list && data.slides.size() <= 12 && (data.slides.size() == 0 || data.slides[0] is map)))
+        && (!('audioTranscript' in data) || (data.audioTranscript is string && data.audioTranscript.size() <= 2500))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAdminRecord(data) {
+      return data.keys().hasAll(['uid', 'role', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'role', 'createdAt'])
+        && isValidId(data.uid)
+        && data.role == 'admin'
+        && data.createdAt is timestamp;
+    }
+
+    // Connection check doc
+    match /test/connection {
+      allow get: if isSignedIn();
+    }
+
+    // Single administrator registry
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && (isOwner(adminId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(adminId) && isAdmin() && isValidAdminRecord(incoming()) && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(adminId) && isAdmin();
+    }
+
+    // Apprentice profiles + isolated PII
+    match /apprentices/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin() || (isSignedIn() && existing().uid == request.auth.uid);
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidApprentice(incoming())
+        && incoming().uid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isValidApprentice(incoming())
+        && (isOwner(userId) || isAdmin())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'fichaNumber', 'gaesGroup', 'trimester', 'updatedAt']);
+      allow delete: if isValidId(userId) && isAdmin();
+
+      match /private/info {
+        allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+        allow create: if isValidId(userId)
+          && isOwner(userId)
+          && isValidPrivateInfo(incoming())
+          && incoming().createdAt == request.time;
+        allow update: if isValidId(userId)
+          && isOwner(userId)
+          && isValidPrivateInfo(incoming())
+          && incoming().createdAt == existing().createdAt
+          && incoming().diff(existing()).affectedKeys().hasOnly(['email']);
+        allow delete: if false;
+      }
+    }
+
+    // Academic deliverables
+    match /activities/{activityId} {
+      allow get: if isValidId(activityId) && (isAdmin() || (isSignedIn() && existing().ownerId == request.auth.uid));
+      allow list: if isAdmin() || (isSignedIn() && existing().ownerId == request.auth.uid);
+      allow create: if isValidId(activityId)
+        && isSignedIn()
+        && isValidActivity(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().reviewStatus == 'sin_revisar'
+        && !('reviewFeedback' in incoming())
+        && !('reviewedAt' in incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(activityId)
+        && isSignedIn()
+        && isValidActivity(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['reviewStatus', 'reviewFeedback', 'reviewedAt', 'updatedAt'])) ||
+          (
+            existing().ownerId == request.auth.uid
+            && existing().reviewStatus != 'aprobada'
+            && incoming().reviewStatus == existing().reviewStatus
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'ownerName', 'competencyCode', 'title', 'deliverableType', 'platform',
+              'dueDate', 'dueTime', 'estimatedHours', 'status', 'priority',
+              'trimester', 'checklist', 'notes', 'reminders', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isValidId(activityId) && (isAdmin() || (isSignedIn() && existing().ownerId == request.auth.uid && existing().reviewStatus != 'aprobada'));
+    }
+
+    // Dynamic multimedia resources
+    match /mediaResources/{resourceId} {
+      allow get: if isValidId(resourceId) && (isAdmin() || (isSignedIn() && existing().ownerId == request.auth.uid));
+      allow list: if isAdmin() || (isSignedIn() && existing().ownerId == request.auth.uid);
+      allow create: if isValidId(resourceId)
+        && isSignedIn()
+        && isValidMediaResource(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(resourceId)
+        && isSignedIn()
+        && isValidMediaResource(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'activityId', 'competencyCode', 'title', 'description', 'kind',
+          'durationLabel', 'imageUrl', 'externalUrl', 'localFileName',
+          'localFileType', 'slides', 'audioTranscript', 'updatedAt'
+        ]);
+      allow delete: if isValidId(resourceId) && (isAdmin() || (isSignedIn() && existing().ownerId == request.auth.uid));
+    }
+  }
+}
